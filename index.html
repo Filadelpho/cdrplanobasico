@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Analytics - Sistema de Lojas</title>
+    <meta name="description" content="Dashboard para análise de dados de lojas com integração Google Sheets">
+    <meta name="author" content="Sistema Analytics">
+    
+    <!-- Chart.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    
+    <style>
+        /* Reset CSS */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* Base Styles */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e1e1e 0%, #2d2d2d 100%);
+            color: #ffffff;
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        /* Loading Animation */
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .loading {
+            animation: pulse 2s infinite;
+        }
+
+        /* Login Screen Styles */
+        .login-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .login-card {
+            background: linear-gradient(135deg, #2d2d2d, #3d3d3d);
+            border-radius: 16px;
+            padding: 40px;
+            width: 100%;
+            max-width: 400px;
+            border: 1px solid #444;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .login-logo {
+            width: 64px;
+            height: 64px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            font-size: 24px;
+            font-weight: bold;
+            transition: transform 0.3s ease;
+        }
+
+        .login-logo:hover {
+            transform: scale(1.05);
+        }
+
+        .login-title {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .login-subtitle {
+            opacity: 0.7;
+            font-size: 14px;
+        }
+
+        /* Form Styles */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 12px 16px;
+            background: #1a1a1a;
+            border: 1px solid #444;
+            border-radius: 8px;
+            color: white;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+            background: #222;
+        }
+
+        .login-button {
+            width: 100%;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .login-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(99, 102, 241, 0.3);
+        }
+
+        .login-button:active {
+            transform: translateY(0);
+        }
+
+        .login-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .error-message {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid #ef4444;
+            color: #ef4444;
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 15px;
+            font-size: 14px;
+            text-align: center;
+            animation: shake 0.5s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        /* Dashboard Styles */
+        .dashboard-container {
+            display: none;
+            min-height: 100vh;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar Styles */
+        .sidebar {
+            width: 250px;
+            background: #1a1a1a;
+            padding: 20px;
+            border-right: 1px solid #333;
+            transition: all 0.3s ease;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 40px;
+        }
+
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 18px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white;
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .nav-item:hover {
+            transform: translateX(5px);
+        }
+
+        .user-info {
+            margin-top: auto;
+            padding-top: 20px;
+            border-top: 1px solid #333;
+        }
+
+        .user-name {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .user-store {
+            font-size: 12px;
+            opacity: 0.7;
+            margin-bottom: 10px;
+        }
+
+        .logout-btn {
+            width: 100%;
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid #ef4444;
+            color: #ef4444;
+            padding: 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .logout-btn:hover {
+            background: rgba(239, 68, 68, 0.2);
+        }
+
+        /* Main Content Styles */
+        .main-content {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .store-name {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .date-range {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #2d2d2d;
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: 1px solid #444;
+            font-size: 14px;
+        }
+
+        /* Metrics Grid */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+
+        .metric-card {
+            background: linear-gradient(135deg, #2d2d2d, #3d3d3d);
+            border-radius: 12px;
+            padding: 24px;
+            border: 1px solid #444;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .metric-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+        }
+
+        .metric-card.abandoned::before {
+            background: linear-gradient(90deg, #f59e0b, #d97706);
+        }
+
+        .metric-card.recovered::before {
+            background: linear-gradient(90deg, #10b981, #059669);
+        }
+
+        .metric-card.conversion::before {
+            background: linear-gradient(90deg, #ef4444, #dc2626);
+        }
+
+        .metric-card.percentage::before {
+            background: linear-gradient(90deg, #6b7280, #4b5563);
+        }
+
+        .metric-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .metric-icon {
+            width: 24px;
+            height: 24px;
+            opacity: 0.8;
+        }
+
+        .metric-title {
+            font-size: 14px;
+            opacity: 0.8;
+            font-weight: 500;
+        }
+
+        .metric-value {
+            font-size: 36px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            line-height: 1;
+        }
+
+        .metric-change {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .metric-change.positive {
+            color: #10b981;
+        }
+
+        .metric-change.negative {
+            color: #ef4444;
+        }
+
+        .metric-change.neutral {
+            color: #6b7280;
+        }
+
+        /* Charts Grid */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+
+        .chart-card {
+            background: linear-gradient(135deg, #2d2d2d, #3d3d3d);
+            border-radius: 12px;
+            padding: 24px;
+            border: 1px solid #444;
+            transition: all 0.3s ease;
+        }
+
+        .chart-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .chart-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        .chart-subtitle {
+            font-size: 14px;
+            opacity: 0.7;
+            margin-bottom: 24px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+
+        /* Campaign Stats */
+        .campaign-stats {
+            text-align: center;
+        }
+
+        .campaign-value {
+            font-size: 48px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, #10b981, #059669);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .campaign-label {
+            font-size: 14px;
+            opacity: 0.7;
+            margin-bottom: 20px;
+        }
+
+        .campaign-percentage {
+            font-size: 14px;
+            opacity: 0.6;
+            margin-bottom: 20px;
+        }
+
+        .report-button {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+        }
+
+        .report-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(99, 102, 241, 0.3);
+        }
+
+        /* Status Indicators */
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .status-online {
+            background: rgba(16, 185, 129, 0.1);
+            color: #10b981;
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        .status-loading {
+            background: rgba(245, 158, 11, 0.1);
+            color: #f59e0b;
+            border: 1px solid rgba(245, 158, 11, 0.2);
+        }
+
+        .status-error {
+            background: rgba(239, 68, 68, 0.1);
+            color: #ef4444;
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1024px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+                padding: 15px;
+            }
+            
+            .main-content {
+                padding: 20px;
+            }
+            
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .metric-value {
+                font-size: 28px;
+            }
+            
+            .campaign-value {
+                font-size: 36px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .login-card {
+                padding: 30px 20px;
+            }
+            
+            .main-content {
+                padding: 15px;
+            }
+            
+            .metric-card {
+                padding: 20px;
+            }
+            
+            .chart-card {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Screen -->
+    <div id="loginScreen" class="login-container">
+        <div class="login-card">
+            <div class="login-header">
+                <div class="login-logo">🏪</div>
+                <h1 class="login-title">Dashboard Analytics</h1>
+                <p class="login-subtitle">Entre com suas credenciais para acessar os dados da sua loja</p>
+            </div>
+
+            <form id="loginForm" novalidate>
+                <div class="form-group">
+                    <label class="form-label" for="email">E-mail</label>
+                    <input 
+                        type="email" 
+                        id="email" 
+                        class="form-input" 
+                        placeholder="seu@email.com"
+                        autocomplete="email"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="password">Senha</label>
+                    <input 
+                        type="password" 
+                        id="password" 
+                        class="form-input" 
+                        placeholder="••••••••"
+                        autocomplete="current-password"
+                        required
+                    >
+                </div>
+
+                <button type="submit" class="login-button" id="loginBtn">
+                    Entrar no Dashboard
+                </button>
+            </form>
+
+            <div id="errorMessage" class="error-message" style="display: none;"></div>
+        </div>
+    </div>
+
+    <!-- Dashboard Main Screen -->
+    <div id="dashboardScreen" class="dashboard-container">
+        <div class="container">
+            <!-- Sidebar -->
+            <div class="sidebar">
+                <div class="logo">
+                    <div class="logo-icon">📊</div>
+                    <span style="font-weight: 600; font-size: 18px;">Analytics</span>
+                </div>
+                
+                <div class="nav-item">
+                    <svg class="metric-icon" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M3 4a1 1 0 011-1h12a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1V4zM3 10a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H4a1 1 0 01-1-1v-6zM14 9a1 1 0 00-1 1v6a1 1 0 001 1h2a1 1 0 001-1v-6a1 1 0 00-1-1h-2z"/>
+                    </svg>
+                    Dashboard Principal
+                </div>
+
+                <div class="user-info">
+                    <div class="user-name" id="userName">Carregando...</div>
+                    <div class="user-store" id="userStore">Carregando...</div>
+                    <div class="status-indicator status-loading" id="connectionStatus">
+                        <span>●</span> Conectando...
+                    </div>
+                    <button class="logout-btn" onclick="logout()" style="margin-top: 15px;">
+                        🚪 Sair do Sistema
+                    </button>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <div class="main-content">
+                <div class="header">
+                    <h1>Dashboard Analytics</h1>
+                    <div class="header-controls">
+                        <div class="store-name" id="currentStore">Carregando...</div>
+                        <div class="date-range">
+                            <span id="dateRange">📅 Carregando...</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Metrics Cards -->
+                <div class="metrics-grid">
+                    <div class="metric-card abandoned">
+                        <div class="metric-header">
+                            <svg class="metric-icon" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+                            </svg>
+                            <span class="metric-title">Valor Abandonado</span>
+                        </div>
+                        <div class="metric-value" id="valorAbandonado">R$ 0,00</div>
+                        <div class="metric-change neutral" id="changeAbandonado">Sem dados</div>
+                    </div>
+
+                    <div class="metric-card recovered">
+                        <div class="metric-header">
+                            <svg class="metric-icon" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M12 7a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0V8.414l-4.293 4.293a1 1 0 01-1.414 0L8 10.414l-4.293 4.293a1 1 0 01-1.414-1.414l5-5a1 1 0 011.414 0L11 10.586 14.586 7H12z" clip-rule="evenodd"/>
+                            </svg>
+                            <span class="metric-title">Valor Recuperado</span>
+                        </div>
+                        <div class="metric-value" id="valorRecuperado">R$ 0,00</div>
+                        <div class="metric-change neutral" id="changeRecuperado">Sem dados</div>
+                    </div>
+
+                    <div class="metric-card conversion">
+                        <div class="metric-header">
+                            <svg class="metric-icon" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd"/>
+                            </svg>
+                            <span class="metric-title">Taxa de Conversão</span>
+                        </div>
+                        <div class="metric-value" id="taxaConversao">0,00%</div>
+                        <div class="metric-change neutral" id="changeConversao">Sem dados</div>
+                    </div>
+
+                    <div class="metric-card percentage">
+                        <div class="metric-header">
+                            <svg class="metric-icon" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd"/>
+                            </svg>
+                            <span class="metric-title">% Recuperada</span>
+                        </div>
+                        <div class="metric-value" id="porcentagemRecuperada">0,00%</div>
+                        <div class="metric-change neutral" id="changePorcentagem">Sem dados</div>
+                    </div>
+                </div>
+
+                <!-- Charts Section -->
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <div class="chart-title">Análise por Tipo de Evento</div>
+                        <div class="chart-subtitle">Distribuição de valores recuperados por categoria</div>
+                        <div class="chart-container">
+                            <canvas id="recoveryChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="chart-card">
+                        <div class="chart-title">Resumo de Campanhas</div>
+                        <div class="campaign-stats">
+                            <div class="campaign-value" id="campanhaReceita">R$ 0,00</div>
+                            <div class="campaign-label">Total em receita de e-mail marketing</div>
+                            <div class="campaign-percentage" id="campanhaPercentual">0,0% de taxa de conversão</div>
+                            <button class="report-button" onclick="generateReport()">
+                                📊 Gerar Relatório Detalhado
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Application -->
+    <script>
+        'use strict';
+
+        // ===== CONFIGURATION =====
+        const CONFIG = {
+            API_KEY: 'AIzaSyCcQ_D2z-bdhdbnvTb7aXNL43aJ915R6Lo',
+            SHEET_ID: '14AQyG_fO0r62v1YUCd6NAIOhi0bS8wMuiXX4rpz5PXU',
+            SHEET_RANGE: 'Automações!A1:K1000',
+            UPDATE_INTERVAL: 300000, // 5 minutes
+            CHART_COLORS: [
+                'rgba(16, 185, 129, 0.8)',
+                'rgba(99, 102, 241, 0.8)',
+                'rgba(139, 92, 246, 0.8)',
+                'rgba(245, 158, 11, 0.8)',
+                'rgba(239, 68, 68, 0.8)',
+                'rgba(107, 114, 128, 0.8)',
+                'rgba(34, 197, 94, 0.8)',
+                'rgba(168, 85, 247, 0.8)',
+                'rgba(249, 115, 22, 0.8)',
+                'rgba(236, 72, 153, 0.8)'
+            ]
+        };
+
+        // ===== USER DATABASE =====
+        const USERS = {
+            'futcompany@email.com': {
+                password: '123456',
+                name: 'Gestor Fut Company',
+                store: 'Fut Company',
+                clientName: 'Fut Company'
+            },
+            'retrobox@email.com': {
+                password: '123456',
+                name: 'Gestor Retrô Box',
+                store: 'Retrô Box',
+                clientName: 'Retrô Box'
+            },
+            'amoraofutebol@email.com': {
+                password: '123456',
+                name: 'Gestor Amor ao Futebol',
+                store: 'Amor ao Futebol',
+                clientName: 'Amor ao Futebol'
+            }
+        };
+
+        // ===== GLOBAL STATE =====
+        let currentUser = null;
+        let dashboardChart = null;
+        let previousData = null;
+        let updateInterval = null;
+
+        // ===== UTILITY FUNCTIONS =====
+        const Utils = {
+            formatCurrency: (value) => {
+                return new Intl.NumberFormat('pt-BR', {
+                    style: 'currency',
+                    currency: 'BRL'
+                }).format(value || 0);
+            },
+
+            parseMoneyValue: (valueStr) => {
+                if (!valueStr) return 0;
+                
+                const cleanValue = String(valueStr)
+                    .replace(/R\$/g, '')
+                    .replace(/[^\d.,\-]/g, '')
+                    .trim();
+                    
+                if (!cleanValue) return 0;
+                
+                if (cleanValue.includes(',')) {
+                    return parseFloat(cleanValue.replace(/\./g, '').replace(',', '.')) || 0;
+                }
+                
+                return parseFloat(cleanValue) || 0;
+            },
+
+            calculateChange: (current, previous) => {
+                if (!previous || previous === 0) return 0;
+                return ((current - previous) / previous) * 100;
+            },
+
+            getDateRange: () => {
+                const today = new Date();
+                const pastDate = new Date();
+                pastDate.setDate(today.getDate() - 30);
+                
+                return `${pastDate.toLocaleDateString('pt-BR', {day: '2-digit', month: 'short'})} - ${today.toLocaleDateString('pt-BR', {day: '2-digit', month: 'short'})}, ${today.getFullYear()}`;
+            },
+
+            showToast: (message, type = 'info') => {
+                console.log(`[${type.toUpperCase()}] ${message}`);
+                // Could implement actual toast notifications here
+            }
+        };
+
+        // ===== LOGIN SYSTEM =====
+        class LoginManager {
+            constructor() {
+                this.initEventListeners();
+            }
+
+            initEventListeners() {
+                const form = document.getElementById('loginForm');
+                form.addEventListener('submit', this.handleLogin.bind(this));
+            }
+
+            async handleLogin(e) {
+                e.preventDefault();
+                
+                const email = document.getElementById('email').value.toLowerCase().trim();
+                const password = document.getElementById('password').value;
+                const loginBtn = document.getElementById('loginBtn');
+                const errorDiv = document.getElementById('errorMessage');
+
+                this.setLoginState(true);
+                this.hideError();
+
+                try {
+                    // Simulate network delay
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+
+                    if (USERS[email] && USERS[email].password === password) {
+                        currentUser = USERS[email];
+                        this.showDashboard();
+                        Utils.showToast(`Bem-vindo, ${currentUser.name}!`, 'success');
+                    } else {
+                        throw new Error('E-mail ou senha incorretos!');
+                    }
+                } catch (error) {
+                    this.showError(error.message);
+                } finally {
+                    this.setLoginState(false);
+                }
+            }
+
+            setLoginState(loading) {
+                const loginBtn = document.getElementById('loginBtn');
+                loginBtn.textContent = loading ? 'Entrando...' : 'Entrar no Dashboard';
+                loginBtn.disabled = loading;
+            }
+
+            showError(message) {
+                const errorDiv = document.getElementById('errorMessage');
+                errorDiv.textContent = message;
+                errorDiv.style.display = 'block';
+            }
+
+            hideError() {
+                const errorDiv = document.getElementById('errorMessage');
+                errorDiv.style.display = 'none';
+            }
+
+            showDashboard() {
+                document.getElementById('loginScreen').style.display = 'none';
+                document.getElementById('dashboardScreen').style.display = 'block';
+                
+                // Update user info
+                document.getElementById('userName').textContent = currentUser.name;
+                document.getElementById('userStore').textContent = currentUser.store;
+                document.getElementById('currentStore').textContent = currentUser.store;
+                document.getElementById('dateRange').textContent = `📅 ${Utils.getDateRange()}`;
+                
+                // Initialize dashboard
+                dashboardApp.init();
+            }
+        }
+
+        // ===== API MANAGER =====
+        class ApiManager {
+            static async fetchStoreData() {
+                if (!currentUser) return null;
+
+                try {
+                    ConnectionStatus.setLoading();
+                    
+                    const url = `https://sheets.googleapis.com/v4/spreadsheets/${CONFIG.SHEET_ID}/values/${CONFIG.SHEET_RANGE}?key=${CONFIG.API_KEY}`;
+                    
+                    const response = await fetch(url);
+                    
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    
+                    const data = await response.json();
+                    const allRows = data.values || [];
+                    
+                    if (allRows.length === 0) {
+                        throw new Error('Nenhum dado encontrado na planilha');
+                    }
+                    
+                    // Filter data for current store
+                    const storeData = allRows.filter((row, index) => {
+                        if (index === 0) return true; // Keep header
+                        return row[0] === currentUser.clientName;
+                    });
+                    
+                    ConnectionStatus.setOnline();
+                    Utils.showToast(`Dados carregados: ${storeData.length - 1} registros`, 'success');
+                    
+                    return storeData;
+                    
+                } catch (error) {
+                    ConnectionStatus.setError();
+                    Utils.showToast(`Erro ao carregar dados: ${error.message}`, 'error');
+                    console.error('API Error:', error);
+                    return null;
+                }
+            }
+        }
+
+        // ===== CONNECTION STATUS =====
+        class ConnectionStatus {
+            static setOnline() {
+                const status = document.getElementById('connectionStatus');
+                status.className = 'status-indicator status-online';
+                status.innerHTML = '<span>●</span> Online';
+            }
+
+            static setLoading() {
+                const status = document.getElementById('connectionStatus');
+                status.className = 'status-indicator status-loading';
+                status.innerHTML = '<span>●</span> Carregando...';
+            }
+
+            static setError() {
+                const status = document.getElementById('connectionStatus');
+                status.className = 'status-indicator status-error';
+                status.innerHTML = '<span>●</span> Erro de conexão';
+            }
+        }
+
+        // ===== DASHBOARD MANAGER =====
+        class DashboardManager {
+            constructor() {
+                this.chart = null;
+                this.previousData = null;
+            }
+
+            init() {
+                this.createChart();
+                this.loadData();
+                this.startAutoUpdate();
+            }
+
+            createChart() {
+                const ctx = document.getElementById('recoveryChart').getContext('2d');
+                
+                this.chart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Carregando dados...'],
+                        datasets: [{
+                            label: 'Valor Recuperado (R$)',
+                            data: [0],
+                            backgroundColor: CONFIG.CHART_COLORS,
+                            borderColor: CONFIG.CHART_COLORS.map(color => color.replace('0.8', '1')),
+                            borderWidth: 2,
+                            borderRadius: 8,
+                            borderSkipped: false,
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: (context) => {
+                                        return Utils.formatCurrency(context.parsed.y);
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                grid: {
+                                    color: '#374151'
+                                },
+                                ticks: {
+                                    color: '#9CA3AF',
+                                    callback: (value) => Utils.formatCurrency(value)
+                                }
+                            },
+                            x: {
+                                grid: {
+                                    color: '#374151'
+                                },
+                                ticks: {
+                                    color: '#9CA3AF',
+                                    maxRotation: 45
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            async loadData() {
+                const data = await ApiManager.fetchStoreData();
+                if (data) {
+                    this.processData(data);
+                }
+            }
+
+            processData(data) {
+                if (!data || data.length <= 1) {
+                    this.showNoDataState();
+                    return;
+                }
+
+                try {
+                    let totalEnvios = 0;
+                    let totalConversao = 0;
+                    let totalCarrinhoAbandonado = 0;
+                    let totalPedidoPago = 0;
+                    const eventoData = {};
+
+                    // Process data (skip header)
+                    for (let i = 1; i < data.length; i++) {
+                        const row = data[i];
+                        
+                        if (row && row.length >= 9) {
+                            const evento = row[1] || '';
+                            const envios = parseInt(row[4]) || 0;
+                            const conversao = Utils.parseMoneyValue(row[8]);
+                            
+                            totalEnvios += envios;
+                            totalConversao += conversao;
+                            
+                            // Categorize by event type
+                            if (evento.toLowerCase().includes('carrinho')) {
+                                totalCarrinhoAbandonado += conversao;
+                            } else if (evento.toLowerCase().includes('pedido') || evento.toLowerCase().includes('pago')) {
+                                totalPedidoPago += conversao;
+                            }
+                            
+                            // Group data for chart
+                            if (conversao > 0) {
+                                const eventoKey = evento.split(' ')[0] || 'Outros';
+                                eventoData[eventoKey] = (eventoData[eventoKey] || 0) + conversao;
+                            }
+                        }
+                    }
+
+                    // Calculate metrics
+                    const metrics = this.calculateMetrics({
+                        totalEnvios,
+                        totalConversao,
+                        totalCarrinhoAbandonado,
+                        totalPedidoPago
+                    });
+
+                    // Update UI
+                    this.updateMetrics(metrics);
+                    this.updateChart(eventoData);
+                    this.updateCampaignStats(totalConversao, metrics.taxaConversao);
+
+                    // Store for comparison
+                    this.previousData = metrics;
+
+                    Utils.showToast('Dashboard atualizado com sucesso!', 'success');
+
+                } catch (error) {
+                    console.error('Error processing data:', error);
+                    Utils.showToast('Erro ao processar dados', 'error');
+                }
+            }
+
+            calculateMetrics({ totalEnvios, totalConversao, totalCarrinhoAbandonado, totalPedidoPago }) {
+                const valorAbandonado = totalCarrinhoAbandonado;
+                const valorRecuperado = totalPedidoPago + (totalConversao - totalCarrinhoAbandonado - totalPedidoPago);
+                const taxaConversao = totalEnvios > 0 ? (valorRecuperado / totalEnvios * 100) : 0;
+                const porcentagemRecuperada = valorAbandonado > 0 ? (valorRecuperado / valorAbandonado * 100) : 0;
+
+                return {
+                    valorAbandonado,
+                    valorRecuperado,
+                    taxaConversao,
+                    porcentagemRecuperada
+                };
+            }
+
+            updateMetrics(metrics) {
+                const { valorAbandonado, valorRecuperado, taxaConversao, porcentagemRecuperada } = metrics;
+
+                // Update values
+                document.getElementById('valorAbandonado').textContent = Utils.formatCurrency(valorAbandonado);
+                document.getElementById('valorRecuperado').textContent = Utils.formatCurrency(valorRecuperado);
+                document.getElementById('taxaConversao').textContent = `${taxaConversao.toFixed(2)}%`;
+                document.getElementById('porcentagemRecuperada').textContent = `${porcentagemRecuperada.toFixed(2)}%`;
+
+                // Update change indicators
+                if (this.previousData) {
+                    this.updateChangeIndicator('changeAbandonado', Utils.calculateChange(valorAbandonado, this.previousData.valorAbandonado));
+                    this.updateChangeIndicator('changeRecuperado', Utils.calculateChange(valorRecuperado, this.previousData.valorRecuperado));
+                    this.updateChangeIndicator('changeConversao', Utils.calculateChange(taxaConversao, this.previousData.taxaConversao));
+                    this.updateChangeIndicator('changePorcentagem', Utils.calculateChange(porcentagemRecuperada, this.previousData.porcentagemRecuperada));
+                } else {
+                    // First load
+                    ['changeAbandonado', 'changeRecuperado', 'changeConversao', 'changePorcentagem'].forEach(id => {
+                        this.updateChangeIndicator(id, 0, true);
+                    });
+                }
+            }
+
+            updateChangeIndicator(elementId, changePercent, isFirstLoad = false) {
+                const element = document.getElementById(elementId);
+                if (!element) return;
+
+                if (isFirstLoad) {
+                    element.className = 'metric-change neutral';
+                    element.textContent = 'Primeiro carregamento';
+                    return;
+                }
+
+                const isPositive = changePercent > 0;
+                const isNeutral = Math.abs(changePercent) < 0.01;
+                
+                element.className = `metric-change ${isNeutral ? 'neutral' : (isPositive ? 'positive' : 'negative')}`;
+                element.textContent = isNeutral ? 'Sem mudança' : `${isPositive ? '+' : ''}${changePercent.toFixed(1)}%`;
+            }
+
+            updateChart(eventoData) {
+                if (!this.chart || !eventoData || Object.keys(eventoData).length === 0) {
+                    this.showEmptyChart();
+                    return;
+                }
+
+                const sortedEvents = Object.entries(eventoData)
+                    .sort(([,a], [,b]) => b - a)
+                    .slice(0, 10);
+
+                const labels = sortedEvents.map(([key]) => key);
+                const valores = sortedEvents.map(([,value]) => value);
+
+                this.chart.data.labels = labels;
+                this.chart.data.datasets[0].data = valores;
+                this.chart.update('active');
+            }
+
+            updateCampaignStats(totalReceita, taxaConversao) {
+                document.getElementById('campanhaReceita').textContent = Utils.formatCurrency(totalReceita);
+                document.getElementById('campanhaPercentual').textContent = `${taxaConversao.toFixed(1)}% de taxa de conversão`;
+            }
+
+            showNoDataState() {
+                // Reset all values to zero
+                document.getElementById('valorAbandonado').textContent = 'R$ 0,00';
+                document.getElementById('valorRecuperado').textContent = 'R$ 0,00';
+                document.getElementById('taxaConversao').textContent = '0,00%';
+                document.getElementById('porcentagemRecuperada').textContent = '0,00%';
+                document.getElementById('campanhaReceita').textContent = 'R$ 0,00';
+                document.getElementById('campanhaPercentual').textContent = '0,0% de taxa de conversão';
+
+                // Show no data message in changes
+                ['changeAbandonado', 'changeRecuperado', 'changeConversao', 'changePorcentagem'].forEach(id => {
+                    const element = document.getElementById(id);
+                    element.className = 'metric-change neutral';
+                    element.textContent = 'Sem dados';
+                });
+
+                this.showEmptyChart();
+            }
+
+            showEmptyChart() {
+                if (!this.chart) return;
+
+                this.chart.data.labels = ['Nenhum dado disponível'];
+                this.chart.data.datasets[0].data = [0];
+                this.chart.update('active');
+            }
+
+            startAutoUpdate() {
+                if (updateInterval) clearInterval(updateInterval);
+                
+                updateInterval = setInterval(() => {
+                    this.loadData();
+                }, CONFIG.UPDATE_INTERVAL);
+            }
+
+            stopAutoUpdate() {
+                if (updateInterval) {
+                    clearInterval(updateInterval);
+                    updateInterval = null;
+                }
+            }
+        }
+
+        // ===== GLOBAL FUNCTIONS =====
+        function logout() {
+            if (confirm('Deseja realmente sair do sistema?')) {
+                // Cleanup
+                currentUser = null;
+                previousData = null;
+                if (dashboardApp.chart) {
+                    dashboardApp.chart.destroy();
+                    dashboardApp.chart = null;
+                }
+                dashboardApp.stopAutoUpdate();
+
+                // Reset UI
+                document.getElementById('loginScreen').style.display = 'flex';
+                document.getElementById('dashboardScreen').style.display = 'none';
+                document.getElementById('email').value = '';
+                document.getElementById('password').value = '';
+                document.getElementById('errorMessage').style.display = 'none';
+
+                Utils.showToast('Logout realizado com sucesso!', 'info');
+            }
+        }
+
+        function generateReport() {
+            if (!currentUser) return;
+
+            Utils.showToast('Gerando relatório...', 'info');
+            
+            // Simulate report generation
+            setTimeout(() => {
+                alert(`Relatório para ${currentUser.store} será enviado para ${currentUser.name} em breve!`);
+                Utils.showToast('Relatório enviado!', 'success');
+            }, 2000);
+        }
+
+        function testConnection() {
+            if (!currentUser) {
+                console.log('❌ Usuário não está logado');
+                return;
+            }
+
+            console.log(`🧪 Testando conexão para ${currentUser.store}...`);
+            dashboardApp.loadData();
+        }
+
+        // ===== APPLICATION INITIALIZATION =====
+        const loginManager = new LoginManager();
+        const dashboardApp = new DashboardManager();
+
+        // ===== ERROR HANDLING =====
+        window.addEventListener('error', (e) => {
+            console.error('❌ Erro global:', e.error);
+            Utils.showToast('Ocorreu um erro inesperado. Recarregue a página se o problema persistir.', 'error');
+        });
+
+        window.addEventListener('unhandledrejection', (e) => {
+            console.error('❌ Promise rejeitada:', e.reason);
+            Utils.showToast('Erro de conexão. Verifique sua internet.', 'error');
+        });
+
+        // ===== INITIALIZATION LOG =====
+        console.log(`
+        🚀 DASHBOARD ANALYTICS INICIADO
+        ================================
+        
+        📧 Credenciais disponíveis:
+        • futcompany@email.com / 123456 (Fut Company)
+        • retrobox@email.com / 123456 (Retrô Box)
+        • amoraofutebol@email.com / 123456 (Amor ao Futebol)
+        
+        🔧 Funções de debug:
+        • testConnection() - Testa conexão com API
+        • logout() - Sair do sistema
+        
+        📊 Status: Pronto para uso
+        `);
+    </script>
+</body>
+</html>
